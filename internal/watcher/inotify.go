@@ -1,6 +1,8 @@
 package watcher
 
-import "unsafe"
+import (
+	"unsafe"
+)
 
 type InotifyEvent struct {
 	WD     int32
@@ -9,9 +11,16 @@ type InotifyEvent struct {
 	Len    uint32
 }
 
-type InotifyWatcher struct{}
+type InotifyWatcher struct {
+	fd       int
+	wdToPath map[int32]string
 
-type Event struct{}
+	Events chan Event
+	Errors chan error
+}
+
+type Event struct {
+}
 
 func parseInotifyEvent(buf []byte, offset int) (*InotifyEvent, string, int) {
 	evt := (*InotifyEvent)(unsafe.Pointer(&buf[offset]))
@@ -26,4 +35,20 @@ func parseInotifyEvent(buf []byte, offset int) (*InotifyEvent, string, int) {
 
 	nextOffset := nameOffset + int(evt.Len)
 	return evt, name, nextOffset
+}
+
+func NewInotifyWatcher() (*InotifyWatcher, error) {
+	fd, err := inotifyInit(IN_CLOEXEC | IN_NONBLOCK)
+	if err != nil {
+		return nil, err
+	}
+
+	w := &InotifyWatcher{
+		fd:       fd,
+		wdToPath: make(map[int32]string),
+		Events:   make(chan Event, 16),
+		Errors:   make(chan error, 1),
+	}
+
+	return w, nil
 }
