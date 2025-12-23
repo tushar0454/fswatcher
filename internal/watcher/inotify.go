@@ -52,3 +52,33 @@ func NewInotifyWatcher() (*InotifyWatcher, error) {
 
 	return w, nil
 }
+
+func (w *InotifyWatcher) AddWatch(path string) error {
+	mask := uint32(
+		IN_CREATE |
+			IN_MODIFY |
+			IN_DELETE |
+			IN_MOVED_FROM |
+			IN_MOVED_TO,
+	)
+	wd, err := inotifyWatch(w.fd, path, mask)
+	if err != nil {
+		return err
+	}
+
+	w.wdToPath[int32(wd)] = path
+	return nil
+}
+
+func (w *InotifyWatcher) ReadLoop() {
+	buf := make([]byte, 4096)
+
+	for {
+		n, err := read(w.fd, buf)
+		if err != nil {
+			w.Errors <- err
+			return
+		}
+
+	}
+}
